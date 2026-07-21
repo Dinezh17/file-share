@@ -1,0 +1,351 @@
+{
+  "task": "Generate a complete Microsoft SQL Server (T-SQL) HRMS database schema and randomized data generation scripts.",
+  "database": {
+    "platform": "Microsoft SQL Server",
+    "version": "SQL Server 2019+",
+    "sql_dialect": "T-SQL"
+  },
+  "requirements": {
+    "generate": [
+      "CREATE TABLE scripts",
+      "PRIMARY KEY constraints",
+      "FOREIGN KEY constraints",
+      "NONCLUSTERED INDEXES",
+      "Master data inserts",
+      "Bulk randomized data generation scripts",
+      "Verification queries"
+    ],
+    "design": {
+      "normalization": "3NF",
+      "primary_keys": "IDENTITY",
+      "timestamps": [
+        "CreatedOn",
+        "ModifiedOn"
+      ],
+      "soft_delete": "IsDeleted",
+      "nvarchar_for_strings": true,
+      "datetime2_for_dates": true
+    }
+  },
+  "domain": {
+    "description": "Human Resource Management System"
+  },
+  "entities": [
+    {
+      "name": "Company",
+      "table": "Company",
+      "row_count": 20,
+      "columns": [
+        "CompanyId (PK)",
+        "CompanyCode",
+        "CompanyName"
+      ]
+    },
+    {
+      "name": "User",
+      "table": "User",
+      "row_count": 120000,
+      "columns": [
+        "UserId (PK)",
+        "CompanyId (FK -> Company)",
+        "Username",
+        "Email",
+        "PasswordHash",
+        "Status"
+      ],
+      "relationships": [
+        "Many Users belong to one Company"
+      ]
+    },
+    {
+      "name": "Department",
+      "table": "Department",
+      "row_count": 25,
+      "columns": [
+        "DepartmentId (PK)",
+        "DepartmentCode",
+        "DepartmentName"
+      ]
+    },
+    {
+      "name": "Role",
+      "table": "Role",
+      "row_count": 50,
+      "columns": [
+        "RoleId (PK)",
+        "RoleName"
+      ]
+    },
+    
+    
+    {
+  "name": "Job",
+  "table": "Job",
+  "row_count": 300,
+  "columns": [
+    "JobId (PK)",
+    "DepartmentId (FK -> Department)",
+    "RoleId (FK -> Role)",
+    "ReportingJobId (FK -> Job, Nullable)",
+    "JobTitle",
+    "Grade"
+  ],
+  "relationships": [
+    "Every Job belongs to one Department",
+    "Every Job belongs to one Role",
+    "Every Job may report to another Job",
+    "Top-level jobs have ReportingJobId = NULL"
+  ],
+  "hierarchy": {
+    "type": "Self Referencing",
+    "root_nodes_allowed": true,
+    "max_levels": 8,
+    "constraints": [
+      "ReportingJobId cannot equal JobId",
+      "Hierarchy must be acyclic",
+      "Every non-root job must reference an existing parent job",
+      "A child job must belong to the same department as its parent job"
+    ]
+  },
+  "generation": {
+    "algorithm": [
+      "Create root jobs for each department.",
+      "Generate remaining jobs level by level.",
+      "Assign ReportingJobId only to jobs that were already created.",
+      "Never assign a job to itself.",
+      "Never assign a descendant as a parent.",
+      "Randomly vary hierarchy depth between 3 and 8 levels."
+    ]
+  }
+}
+    ,
+    {
+      "name": "Employee",
+      "table": "Employee",
+      "row_count": 100000,
+      "columns": [
+        "EmployeeId (PK)",
+        "UserId (FK -> User)",
+        "JobId (FK -> Job)",
+        "EmployeeCode",
+        "FirstName",
+        "MiddleName",
+        "LastName",
+        "Gender",
+        "DOB",
+        "JoiningDate",
+        "EmploymentStatus",
+        "Phone"
+      ],
+      "relationships": [
+        "Every Employee references exactly one User",
+        "Every Employee must reference exactly one Job"
+      ]
+    },
+    {
+      "name": "HolidayCalendar",
+      "table": "HolidayCalendar",
+      "row_count": 30,
+      "columns": [
+        "HolidayCalendarId (PK)",
+        "CalendarName"
+      ]
+    },
+    {
+      "name": "DepartmentHolidayCalendar",
+      "table": "DepartmentHolidayCalendar",
+      "description": "Junction table mapping Departments to Holiday Calendars.",
+      "columns": [
+        "DepartmentHolidayCalendarId (PK)",
+        "DepartmentId (FK -> Department)",
+        "HolidayCalendarId (FK -> HolidayCalendar)"
+      ],
+      "relationships": [
+        "One Department maps to one Holiday Calendar",
+        "Design should support future many-to-many mappings through this junction table"
+      ]
+    },
+    {
+      "name": "HolidayCalendarDetail",
+      "table": "HolidayCalendarDetail",
+      "columns": [
+        "HolidayCalendarDetailId (PK)",
+        "HolidayCalendarId (FK)",
+        "HolidayDate",
+        "HolidayName",
+        "HolidayType"
+      ],
+      "holiday_types": [
+        "Holiday",
+        "WeekOff"
+      ],
+      "generation": {
+        "weekoffs_per_calendar": 52,
+        "holidays_per_calendar": 15
+      }
+    },
+    {
+      "name": "LeaveType",
+      "table": "LeaveType",
+      "row_count": 6,
+      "columns": [
+        "LeaveTypeId (PK)",
+        "LeaveTypeName",
+        "MaxPerYear",
+        "CarryForward"
+      ]
+    },
+    {
+      "name": "LeaveLedger",
+      "table": "LeaveLedger",
+      "description": "Complete debit/credit history for employee leave balances.",
+      "row_count": "20-80 records per employee",
+      "columns": [
+        "LeaveLedgerId (PK)",
+        "EmployeeId (FK)",
+        "LeaveTypeId (FK)",
+        "TransactionDate",
+        "TransactionType",
+        "Days",
+        "Remarks"
+      ],
+      "transaction_types": [
+        "Credit",
+        "Debit",
+        "Adjustment"
+      ]
+    },
+    {
+      "name": "Payroll",
+      "table": "Payroll",
+      "description": "One payroll record per payroll month.",
+      "row_count": 36,
+      "columns": [
+        "PayrollId (PK)",
+        "PayrollMonth",
+        "PayrollYear",
+        "PayrollStatus"
+      ]
+    },
+    {
+      "name": "EmployeePayroll",
+      "table": "EmployeePayroll",
+      "description": "One record per employee for every payroll month.",
+      "columns": [
+        "EmployeePayrollId (PK)",
+        "PayrollId (FK)",
+        "EmployeeId (FK)",
+        "GrossSalary",
+        "NetSalary",
+        "TotalEarnings",
+        "TotalDeductions"
+      ]
+    },
+    {
+      "name": "EarningComponent",
+      "table": "EarningComponent",
+      "row_count": 10,
+      "columns": [
+        "EarningComponentId (PK)",
+        "ComponentName"
+      ]
+    },
+    {
+      "name": "DeductionComponent",
+      "table": "DeductionComponent",
+      "row_count": 10,
+      "columns": [
+        "DeductionComponentId (PK)",
+        "ComponentName"
+      ]
+    },
+    {
+      "name": "EmployeePayrollEarning",
+      "table": "EmployeePayrollEarning",
+      "columns": [
+        "EmployeePayrollEarningId (PK)",
+        "EmployeePayrollId (FK)",
+        "EarningComponentId (FK)",
+        "Amount"
+      ],
+      "generation": {
+        "records_per_employee_payroll": "3-8"
+      }
+    },
+    {
+      "name": "EmployeePayrollDeduction",
+      "table": "EmployeePayrollDeduction",
+      "columns": [
+        "EmployeePayrollDeductionId (PK)",
+        "EmployeePayrollId (FK)",
+        "DeductionComponentId (FK)",
+        "Amount"
+      ],
+      "generation": {
+        "records_per_employee_payroll": "2-6"
+      }
+    }
+  ],
+  "relationship_flow": {
+    "employee_company": "Employee -> User -> Company",
+    "employee_job": "Employee -> Job",
+    "employee_department": "Employee -> Job -> Department",
+    "employee_holiday_calendar": "Employee -> Job -> Department -> DepartmentHolidayCalendar -> HolidayCalendar -> HolidayCalendarDetail",
+    "employee_leave": "Employee -> LeaveLedger -> LeaveType",
+    "employee_payroll": "Employee -> EmployeePayroll -> Payroll",
+    "employee_earnings": "Employee -> EmployeePayroll -> EmployeePayrollEarning -> EarningComponent",
+    "employee_deductions": "Employee -> EmployeePayroll -> EmployeePayrollDeduction -> DeductionComponent"
+    ,
+  "employee_reporting_chain": "Employee -> Job -> ReportingJob -> ReportingJob -> ... -> Root Job"
+
+  },
+  
+  "randomization": {
+    
+    "use_set_based_generation": true,
+    "avoid_cursors": true,
+    "avoid_rbar": true,
+    "techniques": [
+      "NEWID()",
+      "CHECKSUM(NEWID())",
+      "ROW_NUMBER()",
+      "CROSS JOIN",
+      "Recursive CTE",
+      "System Catalog Views",
+      "Numbers/Tally Tables"
+    ]
+  },
+  "performance": {
+    "clustered_primary_keys": true,
+    "indexes_on_foreign_keys": true,
+    "batch_inserts": true
+  },
+  "expected_output_order": [
+    "CREATE TABLE scripts",
+    "Primary Keys",
+    "Foreign Keys",
+    "Indexes",
+    "Master Data Inserts",
+    "Randomized Data Generation",
+    "Verification Queries"
+  ]
+}
+{
+  "hierarchy_generation": {
+    "job_hierarchy": {
+      "required": true,
+      "cycle_free": true,
+      "forest_structure": true,
+      "top_level_jobs_per_department": "1-3",
+      "max_depth": 8,
+      "random_children_per_job": "0-8",
+      "validation": [
+        "No circular references",
+        "No self references",
+        "Every ReportingJobId must exist",
+        "Every hierarchy terminates at a root job",
+        "All employees assigned to valid jobs"
+      ]
+    }
+  }
+}
