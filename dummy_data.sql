@@ -643,3 +643,17 @@ FROM dbo.Employee e
 LEFT JOIN dbo.Job j ON e.JobId = j.JobId
 WHERE j.JobId IS NULL;
 GO
+
+Hi [TL Name] and [Manager Name],
+
+I’m planning to take up the following tasks over the weekend:
+
+* **Form 6** – Saturday
+* **Support: Long Absent Report and Custom Reports** – Saturday
+* **Policy Chatbot – Integra and testing** – Saturday
+* **LTA Summary – Backend Development** – Saturday & Sunday
+* **Leave Request Screen – LTA-related changes** – Sunday
+
+Regards,
+Dinesh
+
